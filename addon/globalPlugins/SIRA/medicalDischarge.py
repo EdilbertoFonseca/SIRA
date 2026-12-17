@@ -27,10 +27,10 @@ import gui
 import wx
 from logHandler import log
 
-from .varsConfig import ADDON_NAME, ADDON_PATH, IS64, MASK_PHONE
+from .varsConfig import ADDON_NAME, ADDON_PATH, MASK_PHONE
 
 # Add the lib/ folder to sys.path (only once)
-LIB_FOLDER = "lib64" if IS64 else "lib"
+LIB_FOLDER = "lib"
 LIB_PATH = os.path.join(ADDON_PATH, LIB_FOLDER)
 
 if os.path.isdir(LIB_PATH) and LIB_PATH not in sys.path:
@@ -109,7 +109,8 @@ class MedicalDischarge(wx.Dialog):
 
 		# Nome do Hospital
 		self.labelHospital = wx.StaticText(panel, label=_("Hospital: "))
-		self.textHospital = wx.TextCtrl(panel, value="", size=(300, -1))
+		self.textHospital = wx.TextCtrl(panel, value="", size=(300, -1), style=wx.TE_PROCESS_ENTER)
+		self.textHospital.Bind(wx.EVT_TEXT_ENTER, self.onFocusHospital)
 		viewFieldsBox.Add(
 			self.labelHospital,
 			flag=wx.TOP | wx.LEFT,
@@ -122,28 +123,30 @@ class MedicalDischarge(wx.Dialog):
 		)
 
 		# Paciente
-		self.labelPaciente = wx.StaticText(panel, label=_("Patient: "))
-		self.textPaciente = wx.TextCtrl(panel, value="", size=(300, -1))
+		self.labelPatient = wx.StaticText(panel, label=_("Patient: "))
+		self.textPatient = wx.TextCtrl(panel, value="", size=(300, -1), style=wx.TE_PROCESS_ENTER)
+		self.textPatient.Bind(wx.EVT_TEXT_ENTER, self.onFocusPatient)
 		viewFieldsBox.Add(
-			self.textPaciente,
+			self.textPatient,
 			flag=wx.EXPAND | wx.LEFT | wx.RIGHT,
 			border=5,
 		)
 		viewFieldsBox.Add(
-			self.labelPaciente,
+			self.labelPatient,
 			flag=wx.TOP | wx.LEFT,
 			border=5,
 		)
 
 		# Endereço do paciente
-		self.labelEndereco = wx.StaticText(panel, label=_("Address: "))
+		self.labelAddress = wx.StaticText(panel, label=_("Address: "))
 		self.textAddress = wx.TextCtrl(
 			panel,
-			style=wx.TE_MULTILINE,
+			style=wx.TE_MULTILINE | wx.TE_PROCESS_ENTER,
 			size=(300, 150),
 		)
+		self.textAddress.Bind(wx.EVT_TEXT_ENTER, self.onFocusAddress)
 		viewFieldsBox.Add(
-			self.labelEndereco,
+			self.labelAddress,
 			flag=wx.TOP | wx.LEFT,
 			border=5,
 		)
@@ -154,19 +157,21 @@ class MedicalDischarge(wx.Dialog):
 		)
 
 		# Quarto
-		self.labelQuarto = wx.StaticText(panel, label=_("Hospital room: "))
-		self.textQuarto = wx.TextCtrl(panel, value="", size=(300, -1))
-		viewFieldsBox.Add(self.labelQuarto, flag=wx.TOP | wx.LEFT, border=5)
+		self.labelHospitalRoom = wx.StaticText(panel, label=_("Hospital room: "))
+		self.textHospitalRoom = wx.TextCtrl(panel, value="", size=(300, -1), style=wx.TE_PROCESS_ENTER)
+		self.textHospitalRoom.Bind(wx.EVT_TEXT_ENTER, self.onFocusHospitalRoom)
+		viewFieldsBox.Add(self.labelHospitalRoom, flag=wx.TOP | wx.LEFT, border=5)
 		viewFieldsBox.Add(
-			self.textQuarto,
+			self.textHospitalRoom,
 			flag=wx.EXPAND | wx.LEFT | wx.RIGHT,
 			border=5,
 		)
 
 		# Leito
-		self.labelLeito = wx.StaticText(panel, label=_("Bed: "))
-		self.textBed = wx.TextCtrl(panel, value="", size=(300, -1))
-		viewFieldsBox.Add(self.labelLeito, flag=wx.TOP | wx.LEFT, border=5)
+		self.labelBed = wx.StaticText(panel, label=_("Bed: "))
+		self.textBed = wx.TextCtrl(panel, value="", size=(300, -1), style=wx.TE_PROCESS_ENTER)
+		self.textBed.Bind(wx.EVT_TEXT_ENTER, self.onFocusBed)
+		viewFieldsBox.Add(self.labelBed, flag=wx.TOP | wx.LEFT, border=5)
 		viewFieldsBox.Add(
 			self.textBed,
 			flag=wx.EXPAND | wx.LEFT | wx.RIGHT,
@@ -175,7 +180,8 @@ class MedicalDischarge(wx.Dialog):
 
 		# Transporte
 		self.labelTransporte = wx.StaticText(panel, label=_("Transporte: "))
-		self.textTransporte = wx.TextCtrl(panel, size=(250, 25))
+		self.textTransporte = wx.TextCtrl(panel, size=(250, 25), style=wx.TE_PROCESS_ENTER)
+		self.textTransporte.Bind(wx.EVT_TEXT_ENTER, self.onFocusTransporte)
 		viewFieldsBox.Add(
 			self.labelTransporte,
 			flag=wx.TOP | wx.LEFT,
@@ -188,7 +194,7 @@ class MedicalDischarge(wx.Dialog):
 		)
 
 		# Telefone do paciente
-		self.labelContatoDoPaciente = wx.StaticText(
+		self.labelPatientContact = wx.StaticText(
 			panel,
 			label=_("Patient contact: "),
 		)
@@ -196,10 +202,12 @@ class MedicalDischarge(wx.Dialog):
 			panel,
 			MASK_PHONE,
 			size=(300, -1),
+			style=wx.TE_PROCESS_ENTER,
 		)
 		self.textPatientContact.Bind(wx.EVT_CHAR_HOOK, self.onPasteAndClean)
+		self.textPatientContact.Bind(wx.EVT_TEXT_ENTER, self.onFocusPatientContact)
 		viewFieldsBox.Add(
-			self.labelContatoDoPaciente,
+			self.labelPatientContact,
 			flag=wx.TOP | wx.LEFT,
 			border=5,
 		)
@@ -210,79 +218,98 @@ class MedicalDischarge(wx.Dialog):
 		)
 
 		# Acompanhante
-		self.labelAcompanhante = wx.StaticText(
+		self.labelCompanion = wx.StaticText(
 			panel,
 			label=_("Escort: "),
 		)
-		self.textAcompanhante = wx.TextCtrl(panel, value="Não informado", size=(300, -1))
+		self.textCompanion = wx.TextCtrl(
+			panel,
+			value="Não informado",
+			size=(300, -1),
+			style=wx.TE_PROCESS_ENTER,
+		)
+		self.textCompanion.Bind(wx.EVT_TEXT_ENTER, self.onFocusCompanion)
 		viewFieldsBox.Add(
-			self.labelAcompanhante,
+			self.labelCompanion,
 			flag=wx.TOP | wx.LEFT,
 			border=5,
 		)
 		viewFieldsBox.Add(
-			self.textAcompanhante,
+			self.textCompanion,
 			flag=wx.EXPAND | wx.LEFT | wx.RIGHT,
 			border=5,
 		)
 
 		# Telefone do Acompanhante
-		self.labelContatoDoAcompanhante = wx.StaticText(
+		self.labelEscortContact = wx.StaticText(
 			panel,
 			label=_("Escort contact: "),
 		)
-		self.textContatoDoAcompanhante = MaskedTextCtrl(
+		self.textEscortContact = MaskedTextCtrl(
 			panel,
 			MASK_PHONE,
 			size=(300, -1),
+			style=wx.TE_PROCESS_ENTER,
 		)
-		self.textContatoDoAcompanhante.Bind(wx.EVT_CHAR_HOOK, self.onPasteAndClean)
+		self.textEscortContact.Bind(wx.EVT_TEXT_ENTER, self.onFocusEscortContact)
+		self.textEscortContact.Bind(wx.EVT_CHAR_HOOK, self.onPasteAndClean)
 		viewFieldsBox.Add(
-			self.labelContatoDoAcompanhante,
+			self.labelEscortContact,
 			flag=wx.TOP | wx.LEFT,
 			border=5,
 		)
 		viewFieldsBox.Add(
-			self.textContatoDoAcompanhante,
+			self.textEscortContact,
 			flag=wx.EXPAND | wx.LEFT | wx.RIGHT,
 			border=5,
 		)
 
 		# Responsável pela alta
-		self.labelResponsavelPelaAlta = wx.StaticText(
+		self.labelResponsibleForDischarge = wx.StaticText(
 			panel,
 			label=_("Responsible for discharge: "),
 		)
-		self.textResponsavelPelaAlta = wx.TextCtrl(panel, value="", size=(300, -1))
+		self.textResponsibleForDischarge = wx.TextCtrl(
+			panel,
+			value="",
+			size=(300, -1),
+			style=wx.TE_PROCESS_ENTER,
+		)
+		self.textResponsibleForDischarge.Bind(wx.EVT_TEXT_ENTER, self.onFocusResponsibleForDischarge)
 		viewFieldsBox.Add(
-			self.labelResponsavelPelaAlta,
+			self.labelResponsibleForDischarge,
 			flag=wx.TOP | wx.LEFT,
 			border=5,
 		)
 		viewFieldsBox.Add(
-			self.textResponsavelPelaAlta,
+			self.textResponsibleForDischarge,
 			flag=wx.EXPAND | wx.LEFT | wx.RIGHT,
 			border=5,
 		)
 
 		# Telefone do Responsável pela alta
-		self.labelContatoDoResponsavelPelaAlta = wx.StaticText(
+		self.labelContactPersonResponsibleForDischarge = wx.StaticText(
 			panel,
-			label=_("Contato do Responsible for discharge: "),
+			label=_("Contact Person Responsible for Discharge: "),
 		)
-		self.textContatoDoResponsavelPelaAlta = MaskedTextCtrl(
+		self.textContactPersonResponsibleForDischarge = MaskedTextCtrl(
 			panel,
 			MASK_PHONE,
 			size=(300, -1),
+			style=wx.TE_PROCESS_ENTER,
 		)
-		self.textContatoDoResponsavelPelaAlta.Bind(wx.EVT_CHAR_HOOK, self.onPasteAndClean)
+		self.textContactPersonResponsibleForDischarge.Bind(
+			wx.EVT_TEXT_ENTER,
+			self.onFocusContactPersonResponsibleForDischarge,
+		)
+		self.textContactPersonResponsibleForDischarge.Bind(wx.EVT_CHAR_HOOK, self.onPasteAndClean)
 		viewFieldsBox.Add(
-			self.labelContatoDoResponsavelPelaAlta,
+			self.labelContactPersonResponsibleForDischarge,
 			flag=wx.TOP | wx.LEFT,
 			border=5,
 		)
 		viewFieldsBox.Add(
-			self.textContatoDoResponsavelPelaAlta,
+			self.textContactPersonResponsibleForDischarge,
 			flag=wx.EXPAND | wx.LEFT | wx.RIGHT,
 			border=5,
 		)
@@ -323,6 +350,39 @@ class MedicalDischarge(wx.Dialog):
 		# Aplicando o sizer principal no painel
 		panel.SetSizerAndFit(mainSizer)
 
+	def onFocusHospital(self, event):
+		self.textPatient.SetFocus()
+
+	def onFocusPatient(self, event):
+		self.textAddress.SetFocus()
+
+	def onFocusAddress(self, event):
+		self.textHospitalRoom.SetFocus()
+
+	def onFocusHospitalRoom(self, event):
+		self.textBed.SetFocus()
+
+	def onFocusBed(self, event):
+		self.textTransporte.SetFocus()
+
+	def onFocusTransporte(self, event):
+		self.textPatientContact.SetFocus()
+
+	def onFocusPatientContact(self, event):
+		self.textCompanion.SetFocus()
+
+	def onFocusCompanion(self, event):
+		self.textEscortContact.SetFocus()
+
+	def onFocusEscortContact(self, event):
+		self.textResponsibleForDischarge.SetFocus()
+
+	def onFocusResponsibleForDischarge(self, event):
+		self.textContactPersonResponsibleForDischarge.SetFocus()
+
+	def onFocusContactPersonResponsibleForDischarge(self, event):
+		self.onSave(event)
+
 	def onSave(self, event):
 		"""
 		Salva a mensagem digitada em um arquivo de texto na pasta "Documentos" do usuário.
@@ -342,16 +402,16 @@ class MedicalDischarge(wx.Dialog):
 		# Obtendo os valores dos campos
 		variables = {
 			"hospital": self.textHospital.GetValue(),
-			"paciente": self.textPaciente.GetValue(),
+			"paciente": self.textPatient.GetValue(),
 			"endereço": self.textAddress.GetValue(),
-			"quarto": self.textQuarto.GetValue(),
+			"quarto": self.textHospitalRoom.GetValue(),
 			"leito": self.textBed.GetValue(),
 			"transporte": self.textTransporte.GetValue(),
 			"contatoDoPaciente": self.textPatientContact.GetValue(),
-			"acompanhante": self.textAcompanhante.GetValue(),
-			"contatoDoAcompanhante": self.textContatoDoAcompanhante.GetValue(),
-			"responsavelPelaAlta": self.textResponsavelPelaAlta.GetValue(),
-			"contatoDoResponsavelPelaAlta": self.textContatoDoResponsavelPelaAlta.GetValue(),
+			"acompanhante": self.textCompanion.GetValue(),
+			"contatoDoAcompanhante": self.textEscortContact.GetValue(),
+			"responsavelPelaAlta": self.textResponsibleForDischarge.GetValue(),
+			"contatoDoResponsavelPelaAlta": self.textContactPersonResponsibleForDischarge.GetValue(),
 		}
 
 		# Verifica se os campos obrigatórios estão vazios
@@ -388,11 +448,11 @@ class MedicalDischarge(wx.Dialog):
 		if field == "hospital":
 			self.textHospital.SetFocus()
 		elif field == "paciente":
-			self.textPaciente.SetFocus()
+			self.textPatient.SetFocus()
 		elif field == "observação":
 			self.textAddress.SetFocus()
 		elif field == "quarto":
-			self.textQuarto.SetFocus()
+			self.textHospitalRoom.SetFocus()
 		elif field == "leito":
 			self.textBed.SetFocus()
 		elif field == "transporte":
@@ -400,13 +460,13 @@ class MedicalDischarge(wx.Dialog):
 		elif field == "contatoDoPaciente":
 			self.textPatientContact.SetFocus()
 		elif field == "acompanhante":
-			self.textAcompanhante.SetFocus()
+			self.textCompanion.SetFocus()
 		elif field == "contatoDoAcompanhante":
-			self.textContatoDoAcompanhante.SetFocus()
+			self.textEscortContact.SetFocus()
 		elif field == "responsavelPelaAlta":
-			self.textResponsavelPelaAlta.SetFocus()
+			self.textResponsibleForDischarge.SetFocus()
 		elif field == "contatoDoResponsavelPelaAlta":
-			self.textContatoDoResponsavelPelaAlta.SetFocus()
+			self.textContactPersonResponsibleForDischarge.SetFocus()
 
 	def _formatMessage(self, variables):
 		"""
@@ -508,16 +568,16 @@ Contato: {variables["contatoDoResponsavelPelaAlta"]}
 		"""
 		textControls = [
 			self.textHospital,
-			self.textPaciente,
+			self.textPatient,
 			self.textBed,
-			self.textQuarto,
+			self.textHospitalRoom,
 			self.textTransporte,
 			self.textPatientContact,
-			self.textAcompanhante,
-			self.textContatoDoAcompanhante,
+			self.textCompanion,
+			self.textEscortContact,
 			self.textAddress,
-			self.textResponsavelPelaAlta,
-			self.textContatoDoResponsavelPelaAlta,
+			self.textResponsibleForDischarge,
+			self.textContactPersonResponsibleForDischarge,
 		]
 
 		# Percorre os campos efetuando a limpeza

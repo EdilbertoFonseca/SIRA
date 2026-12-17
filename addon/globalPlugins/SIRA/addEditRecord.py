@@ -28,10 +28,10 @@ import wx
 from logHandler import log
 
 from . import controller as core
-from .varsConfig import ADDON_NAME, ADDON_PATH, EMAIL_REGEX, IS64
+from .varsConfig import ADDON_NAME, ADDON_PATH, EMAIL_REGEX
 
 # Add the lib/ folder to sys.path (only once)
-LIB_FOLDER = "lib64" if IS64 else "lib"
+LIB_FOLDER = "lib"
 LIB_PATH = os.path.join(ADDON_PATH, LIB_FOLDER)
 
 if os.path.isdir(LIB_PATH) and LIB_PATH not in sys.path:

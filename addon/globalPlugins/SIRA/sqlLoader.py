@@ -25,7 +25,7 @@ from logHandler import log
 
 from .varsConfig import ADDON_PATH
 
-LIB_FOLDER = "lib64"
+LIB_FOLDER = "lib"
 LIB_PATH = os.path.join(ADDON_PATH, LIB_FOLDER)
 
 # Add the library path to sys.path when available.

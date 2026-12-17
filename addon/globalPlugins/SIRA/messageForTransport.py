@@ -27,10 +27,10 @@ import gui
 import wx
 from logHandler import log
 
-from .varsConfig import ADDON_NAME, ADDON_PATH, IS64, MASK_DATE, MASK_PHONE, MASK_TIME
+from .varsConfig import ADDON_NAME, ADDON_PATH, MASK_DATE, MASK_PHONE, MASK_TIME
 
 # Add the lib/ folder to sys.path (only once)
-LIB_FOLDER = "lib64" if IS64 else "lib"
+LIB_FOLDER = "lib"
 LIB_PATH = os.path.join(ADDON_PATH, LIB_FOLDER)
 
 if os.path.isdir(LIB_PATH) and LIB_PATH not in sys.path:
@@ -110,7 +110,8 @@ class MessageForTransport(wx.Dialog):
 
 		# Nome do remetente
 		self.labelName = wx.StaticText(panel, label=_("Sender: "))
-		self.textSenderName = wx.TextCtrl(panel, value="", size=(300, -1))
+		self.textSenderName = wx.TextCtrl(panel, value="", size=(300, -1), style=wx.TE_PROCESS_ENTER)
+		self.textSenderName.Bind(wx.EVT_TEXT_ENTER, self.onFocusSenderName)
 		viewFieldsBox.Add(self.labelName, flag=wx.TOP | wx.LEFT, border=5)
 		viewFieldsBox.Add(
 			self.textSenderName,
@@ -120,7 +121,13 @@ class MessageForTransport(wx.Dialog):
 
 		# Assunto
 		self.labelSubject = wx.StaticText(panel, label=_("Subject: "))
-		self.textSubject = wx.TextCtrl(panel, value="Recado para o transporte", size=(300, -1))
+		self.textSubject = wx.TextCtrl(
+			panel,
+			value="Recado para o transporte",
+			size=(300, -1),
+			style=wx.TE_PROCESS_ENTER,
+		)
+		self.textSubject.Bind(wx.EVT_TEXT_ENTER, self.onFocusSubject)
 		viewFieldsBox.Add(
 			self.textSubject,
 			flag=wx.EXPAND | wx.LEFT | wx.RIGHT,
@@ -132,9 +139,10 @@ class MessageForTransport(wx.Dialog):
 		self.labelPatient = wx.StaticText(panel, label=_("Patient: "))
 		self.textPatient = wx.TextCtrl(
 			panel,
-			style=wx.TE_MULTILINE,
+			style=wx.TE_MULTILINE | wx.TE_PROCESS_ENTER,
 			size=(300, 150),
 		)
+		self.textPatient.Bind(wx.EVT_TEXT_ENTER, self.onFocusPatient)
 		viewFieldsBox.Add(self.labelPatient, flag=wx.TOP | wx.LEFT, border=5)
 		viewFieldsBox.Add(
 			self.textPatient,
@@ -144,7 +152,8 @@ class MessageForTransport(wx.Dialog):
 
 		# Travel date
 		self.labelDate = wx.StaticText(panel, label=_("Travel date: "))
-		self.textDate = MaskedTextCtrl(panel, MASK_DATE, size=(250, -1))
+		self.textDate = MaskedTextCtrl(panel, MASK_DATE, size=(250, -1), style=wx.TE_PROCESS_ENTER)
+		self.textDate.Bind(wx.EVT_TEXT_ENTER, self.onFocusDate)
 		viewFieldsBox.Add(self.labelDate, flag=wx.TOP | wx.LEFT, border=5)
 		viewFieldsBox.Add(
 			self.textDate,
@@ -154,7 +163,8 @@ class MessageForTransport(wx.Dialog):
 
 		# Horário da viagem
 		self.labelTime = wx.StaticText(panel, label=_("Time of Travel: "))
-		self.textTime = MaskedTextCtrl(panel, MASK_TIME, size=(250, -1))
+		self.textTime = MaskedTextCtrl(panel, MASK_TIME, size=(250, -1), style=wx.TE_PROCESS_ENTER)
+		self.textTime.Bind(wx.EVT_TEXT_ENTER, self.onFocusTime)
 		viewFieldsBox.Add(self.labelTime, flag=wx.TOP | wx.LEFT, border=5)
 		viewFieldsBox.Add(
 			self.textTime,
@@ -164,7 +174,8 @@ class MessageForTransport(wx.Dialog):
 
 		# Cidade de destino
 		self.labelCity = wx.StaticText(panel, label=_("City: "))
-		self.textCity = wx.TextCtrl(panel, -1, size=(250, -1))
+		self.textCity = wx.TextCtrl(panel, -1, size=(250, -1), style=wx.TE_PROCESS_ENTER)
+		self.textCity.Bind(wx.EVT_TEXT_ENTER, self.onFocusCity)
 		viewFieldsBox.Add(self.labelCity, flag=wx.TOP | wx.LEFT, border=5)
 		viewFieldsBox.Add(
 			self.textCity,
@@ -174,7 +185,8 @@ class MessageForTransport(wx.Dialog):
 
 		# Ponto de espera
 		self.labelPoint = wx.StaticText(panel, label=_("Point: "))
-		self.textPoint = wx.TextCtrl(panel, size=(250, 25))
+		self.textPoint = wx.TextCtrl(panel, size=(250, 25), style=wx.TE_PROCESS_ENTER)
+		self.textPoint.Bind(wx.EVT_TEXT_ENTER, self.onFocusPoint)
 		viewFieldsBox.Add(self.labelPoint, flag=wx.TOP | wx.LEFT, border=5)
 		viewFieldsBox.Add(
 			self.textPoint,
@@ -184,7 +196,8 @@ class MessageForTransport(wx.Dialog):
 
 		# Telefone do remetente
 		self.labelPhone = wx.StaticText(panel, label=_("Sender's phone: "))
-		self.textPhone = MaskedTextCtrl(panel, MASK_PHONE, size=(300, -1))
+		self.textPhone = MaskedTextCtrl(panel, MASK_PHONE, size=(300, -1), style=wx.TE_PROCESS_ENTER)
+		self.textPhone.Bind(wx.EVT_TEXT_ENTER, self.onFocusPhone)
 		self.textPhone.Bind(wx.EVT_CHAR_HOOK, self.onPasteAndClean)
 		viewFieldsBox.Add(self.labelPhone, flag=wx.TOP | wx.LEFT, border=5)
 		viewFieldsBox.Add(
@@ -228,6 +241,31 @@ class MessageForTransport(wx.Dialog):
 		)
 		# Aplicando o sizer principal no painel
 		panel.SetSizerAndFit(mainSizer)
+
+	def onFocusSenderName(self, event):
+		self.textSubject.SetFocus()
+
+	def onFocusSubject(self, event):
+		self.textPatient.SetFocus()
+
+	def onFocusPatient(self, event):
+		self.textDate.SetFocus()
+
+	def onFocusDate(self, event):
+		self.textTime.SetFocus()
+
+	def onFocusTime(self, event):
+		self.textCity.SetFocus()
+
+	def onFocusCity(self, event):
+		self.textPoint.SetFocus()
+
+	def onFocusPoint(self, event):
+		self.textPhone.SetFocus()
+
+	def onFocusPhone(self, event):
+		# self.saveButton.SetFocus()
+		self.onSave(event)
 
 	def onSave(self, event):
 		"""

@@ -27,10 +27,10 @@ import gui
 import wx
 from logHandler import log
 
-from .varsConfig import ADDON_NAME, ADDON_PATH, IS64, MASK_PHONE
+from .varsConfig import ADDON_NAME, ADDON_PATH, MASK_PHONE
 
 # Add the lib/ folder to sys.path (only once)
-LIB_FOLDER = "lib64" if IS64 else "lib"
+LIB_FOLDER = "lib"
 LIB_PATH = os.path.join(ADDON_PATH, LIB_FOLDER)
 
 if os.path.isdir(LIB_PATH) and LIB_PATH not in sys.path:
@@ -108,7 +108,8 @@ class GeneralMessage(wx.Dialog):
 
 		# Nome do remetente
 		self.labelName = wx.StaticText(panel, label=_("Sender: "))
-		self.textSenderName = wx.TextCtrl(panel, value="", size=(300, -1))
+		self.textSenderName = wx.TextCtrl(panel, value="", size=(300, -1), style=wx.TE_PROCESS_ENTER)
+		self.textSenderName.Bind(wx.EVT_TEXT_ENTER, self.onFocusSenderName)
 		viewFieldsBox.Add(self.labelName, flag=wx.TOP | wx.LEFT, border=5)
 		viewFieldsBox.Add(
 			self.textSenderName,
@@ -118,7 +119,8 @@ class GeneralMessage(wx.Dialog):
 
 		# Assunto
 		self.labelSubject = wx.StaticText(panel, label=_("Subject: "))
-		self.textSubject = wx.TextCtrl(panel, value="", size=(300, -1))
+		self.textSubject = wx.TextCtrl(panel, value="", size=(300, -1), style=wx.TE_PROCESS_ENTER)
+		self.textSubject.Bind(wx.EVT_TEXT_ENTER, self.onFocusSubject)
 		viewFieldsBox.Add(
 			self.textSubject,
 			flag=wx.EXPAND | wx.LEFT | wx.RIGHT,
@@ -130,9 +132,10 @@ class GeneralMessage(wx.Dialog):
 		self.labelMessage = wx.StaticText(panel, label=_("Message Text: "))
 		self.textMessage = wx.TextCtrl(
 			panel,
-			style=wx.TE_MULTILINE,
+			style=wx.TE_MULTILINE | wx.TE_PROCESS_ENTER,
 			size=(300, 150),
 		)
+		self.textMessage.Bind(wx.EVT_TEXT_ENTER, self.onFocusMessage)
 		viewFieldsBox.Add(self.labelMessage, flag=wx.TOP | wx.LEFT, border=5)
 		viewFieldsBox.Add(
 			self.textMessage,
@@ -142,7 +145,8 @@ class GeneralMessage(wx.Dialog):
 
 		# Telefone do remetente
 		self.labelPhone = wx.StaticText(panel, label=_("Sender's phone: "))
-		self.textPhone = MaskedTextCtrl(panel, MASK_PHONE, size=(300, -1))
+		self.textPhone = MaskedTextCtrl(panel, MASK_PHONE, size=(300, -1), style=wx.TE_PROCESS_ENTER)
+		self.textPhone.Bind(wx.EVT_TEXT_ENTER, self.onFocusPhone)
 		self.textPhone.Bind(wx.EVT_CHAR_HOOK, self.onPasteAndClean)
 		viewFieldsBox.Add(self.labelPhone, flag=wx.TOP | wx.LEFT, border=5)
 		viewFieldsBox.Add(
@@ -186,6 +190,18 @@ class GeneralMessage(wx.Dialog):
 		)
 		# Aplicando o sizer principal no painel
 		panel.SetSizerAndFit(mainSizer)
+
+	def onFocusSenderName(self, event):
+		self.textSubject.SetFocus()
+
+	def onFocusSubject(self, event):
+		self.textMessage.SetFocus()
+
+	def onFocusMessage(self, event):
+		self.textPhone.SetFocus()
+
+	def onFocusPhone(self, event):
+		self.onSave(event)
 
 	def onSave(self, event):
 		"""
