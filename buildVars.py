@@ -25,16 +25,20 @@ addon_info = AddonInfo(
 	# Translators: Long description to be shown for this add-on on add-on information from add-on store
 	addon_description=_("""SIRA (an acronym in Portuguese for Sistema Interno de Ramais e Anotações) is an add-on designed to improve internal communication and the recording of essential information within the Health Department."""),
 	# version
-	addon_version="2026.5.1",
+	addon_version="2026.5.2",
 	# Brief changelog for this version
 	# Translators: what's new content for the add-on version to be shown in the add-on store
 	addon_changelog=_("""# Changelog
 
-- Implement temporary gesture bindings for command layer
-- Add shortcut help and safer timeout handling
-- Include current version in update notifications
-- Update add-on version to 2026.5.1
-- Refresh Brazilian Portuguese translations"""),
+## Features
+
+* Navigation and Workflow: Added support for navigating through message and discharge form fields using the `Enter` key.
+    * Automation: Implemented automatic trigger of the save action when reaching the final form field.
+
+## Build and Infrastructure Improvements
+
+* Library Unification: Standardized dependency loading by moving all library files (Python, SQLite, masked control, and wxPython utilities) from the `lib64` folder to the standard `lib` directory.
+* Dependency Updates: Updated the masked control and utility tools to their latest versions."""),
 	# Author(s)
 	addon_author="Edilberto Fonseca <edilberto.fonseca@outlook.com>",
 	# URL for the add-on documentation support
