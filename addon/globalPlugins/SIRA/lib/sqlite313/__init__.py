@@ -54,8 +54,8 @@ its execute() method to perform SQL queries:
 The sqlite3 module is written by Gerhard Häring <gh@ghaering.de>.
 """
 
-### The following lines were modified to make compatible with NVDA written in Python 3.13!
-# Make sure that _sqlite3.pyd is available  as global module "_sqlite3"
+# Load the SQLite extension as a package-private module
+# to avoid conflicts with other NVDA add-ons.import importlib.util
 import os
 import sys
 import importlib.util

@@ -58,6 +58,7 @@ The sqlite3 module is written by Gerhard Häring <gh@ghaering.de>.
 # to avoid conflicts with other NVDA add-ons.import importlib.util
 import os
 import sys
+import importlib.util
 
 _pkg_dir = os.path.dirname(__file__)
 _ext_name = f"{__name__}._sqlite3"
