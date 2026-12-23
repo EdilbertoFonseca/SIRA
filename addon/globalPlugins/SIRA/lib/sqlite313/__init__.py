@@ -54,21 +54,49 @@ its execute() method to perform SQL queries:
 The sqlite3 module is written by Gerhard Häring <gh@ghaering.de>.
 """
 
-from sqlite3.dbapi2 import *
-from sqlite3.dbapi2 import (
-    _deprecated_names,
-    _deprecated_version_info,
-    _deprecated_version,
-)
+### The following lines were modified to make compatible with NVDA written in Python 3.13!
+# Make sure that _sqlite3.pyd is available  as global module "_sqlite3"
+import os
+import sys
+import importlib.util
 
+_pkg_dir = os.path.dirname(__file__)
+_ext_name = f"{__name__}._sqlite3"
+_ext_path = os.path.join(_pkg_dir, "_sqlite3.pyd")
+
+if _ext_name not in sys.modules:
+	spec = importlib.util.spec_from_file_location(
+		_ext_name,
+		_ext_path,
+	)
+
+	if spec is None or spec.loader is None:
+		raise ImportError(
+			f"Unable to load SQLite extension: {_ext_path}"
+		)
+
+	mod = importlib.util.module_from_spec(spec)
+	sys.modules[_ext_name] = mod
+
+	try:
+		spec.loader.exec_module(mod)
+	except Exception:
+		sys.modules.pop(_ext_name, None)
+		raise
+
+from .dbapi2 import *
+
+from .dbapi2 import (
+	_deprecated_names,
+	_deprecated_version_info,
+	_deprecated_version,
+)
 
 def __getattr__(name):
     if name in _deprecated_names:
         from warnings import warn
 
-        warn(
-            f"{name} is deprecated and will be removed in Python 3.14",
-            DeprecationWarning, stacklevel=2,
-        )
+        warn(f"{name} is deprecated and will be removed in Python 3.14",
+             DeprecationWarning, stacklevel=2)
         return globals()[f"_deprecated_{name}"]
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

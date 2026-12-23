@@ -30,10 +30,11 @@ from logHandler import log
 from . import controller as core
 from .varsConfig import ADDON_NAME, ADDON_PATH, EMAIL_REGEX
 
-# Add the lib/ folder to sys.path (only once)
+# Define the library folder and path.
 LIB_FOLDER = "lib"
 LIB_PATH = os.path.join(ADDON_PATH, LIB_FOLDER)
 
+# Add the lib/ folder to sys.path (only once)
 if os.path.isdir(LIB_PATH) and LIB_PATH not in sys.path:
 	sys.path.insert(0, LIB_PATH)
 
@@ -186,25 +187,34 @@ class AddEditRecDialog(wx.Dialog):
 		self.textEmail.Bind(wx.EVT_TEXT_ENTER, self.onFocusEmail)
 
 	def onFocusSecretary(self, event):
+		"""Handles the event when the Enter key is pressed in the secretary office field."""
 		self.textLandline.SetFocus()
 
 	def onFocusLandline(self, event):
+		"""Handles the event when the Enter key is pressed in the landline field."""
 		self.textSector.SetFocus()
 
 	def onFocusSector(self, event):
+		"""Handles the event when the Enter key is pressed in the sector field."""
 		self.textResponsible.SetFocus()
 
 	def onFocusResponsible(self, event):
+		"""Handles the event when the Enter key is pressed in the responsible field."""
 		self.textExtension.SetFocus()
 
 	def onFocusExtension(self, event):
+		"""Handles the event when the Enter key is pressed in the extension field."""
 		self.textCell.SetFocus()
 
 	def onFocusCell(self, event):
+		"""
+		Handles the event when the Enter key is pressed in the cell phone field."""
 		self.textEmail.SetFocus()
 
 	def onFocusEmail(self, event):
-		self.buttonOk.SetFocus()
+		"""
+		Handles the event when the Enter key is pressed in the email field."""
+		self.handleRecord(event)
 
 	def getData(self):
 		"""

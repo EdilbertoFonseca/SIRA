@@ -1,11 +1,9 @@
 # Changelog
 
-## Features
+Added
 
-* Navigation and Workflow: Added support for navigating through message and discharge form fields using the `Enter` key.
-    * Automation: Implemented automatic trigger of the save action when reaching the final form field.
+* **Python 3.13 and 3.15 support**: Bundled version-specific SQLite modules to ensure compatibility with NVDA's latest Python runtimes.
 
-## Build and Infrastructure Improvements
+Improved
 
-* Library Unification: Standardized dependency loading by moving all library files (Python, SQLite, masked control, and wxPython utilities) from the `lib64` folder to the standard `lib` directory.
-* Dependency Updates: Updated the masked control and utility tools to their latest versions.
+* **Form navigation**: Enhanced keyboard accessibility by allowing users to navigate through all form fields using the `Enter` key, with the final `Enter` press triggering the "OK" button.

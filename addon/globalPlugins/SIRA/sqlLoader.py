@@ -25,6 +25,7 @@ from logHandler import log
 
 from .varsConfig import ADDON_PATH
 
+# Define the library folder and path.
 LIB_FOLDER = "lib"
 LIB_PATH = os.path.join(ADDON_PATH, LIB_FOLDER)
 
@@ -36,7 +37,14 @@ if os.path.isdir(LIB_PATH) and LIB_PATH not in sys.path:
 sql: Any = None
 
 try:
-	import sqlite3 as sql
+	if sys.version_info[:2] == (3, 13):
+		import sqlite313 as sql
+	elif sys.version_info[:2] == (3, 15):
+		import sqlite315 as sql
+	else:
+		raise RuntimeError(
+			f"Unsupported Python version: {sys.version_info.major}.{sys.version_info.minor}",
+		)
 except ImportError as error:
 	log.error(
 		f"Failed to load the SQLite module: {error}",
