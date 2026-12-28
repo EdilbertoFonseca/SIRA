@@ -22,8 +22,7 @@ import os
 import globalVars
 
 from .dbConfig import DatabaseConfig
-from .sqlLoader import sql, initializeDatabase
-
+from .sqlLoader import initializeDatabase, sql
 
 # Define the default database location.
 CONFIG_PATH = str(getattr(globalVars.appArgs, "configPath", ""))

@@ -37,7 +37,7 @@ from .medicalDischarge import MedicalDischarge
 from .messageForTransport import MessageForTransport
 from .model import Section
 from .updateManager import UpdateManager
-from .varsConfig import ADDON_NAME, ADDON_SUMMARY, ADDON_DESCRIPTION, ADDON_VERSION, initConfiguration
+from .varsConfig import ADDON_DESCRIPTION, ADDON_NAME, ADDON_SUMMARY, ADDON_VERSION, initConfiguration
 
 # Initialize translation support
 addonHandler.initTranslation()
@@ -260,7 +260,6 @@ Press Escape to cancel the layer.""")
 			ui.browseableMessage(
 				msg,
 				_("Command layer help. "),
-				closeButton=True,
 			)
 			return
 

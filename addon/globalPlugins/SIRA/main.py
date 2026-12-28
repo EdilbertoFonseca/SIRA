@@ -28,8 +28,8 @@ from gui import guiHelper
 
 from . import controller as core
 from .addEditRecord import AddEditRecDialog
-from .varsConfig import ADDON_NAME
 from .manageDuplicatesDialog import ManageDuplicatesDialog
+from .varsConfig import ADDON_NAME
 
 # Initializes the translation
 addonHandler.initTranslation()

@@ -2,50 +2,52 @@
 
 * **Autor:** Edilberto Fonseca <edilberto.fonseca@outlook.com>
 * **Licença:** [GPL 2](https://www.gnu.org/licenses/gpl-2.0.html)
-* **Versão:** 2025.3.1
+* **Versão:** 2026.1.1
 
 ## Descrição
 
-O **SIRA** (_Sistema Interno de Ramais e Anotações_) é um complemento para o NVDA desenvolvido para otimizar a comunicação interna e o fluxo de informações na Secretaria de Saúde.
+O **SIRA** (_Sistema Interno de Ramais e Anotações_) é um complemento do NVDA desenvolvido para melhorar a comunicação interna e o registro de informações na Secretaria de Saúde.
 
-Com foco em acessibilidade e agilidade, o SIRA oferece:
+Com foco em acessibilidade e eficiência, o SIRA permite:
 
-* **Consulta de Ramais:** Cadastro e busca rápida de contatos de todos os setores;
-* **Logística de Transporte:** Registro de recados específicos para o setor de transportes;
-* **Gestão Hospitalar:** Registro e acompanhamento de altas médicas;
-* **Central de Recados:** Gerenciamento centralizado de mensagens internas.
+* Cadastrar e consultar os ramais de todos os setores;
+* Registrar mensagens destinadas ao setor de transporte;
+* Anotar altas médicas para monitoramento e acompanhamento;
+* Gerenciar de forma centralizada os memorandos gerais e as mensagens internas.
 
-A interface foi projetada para total compatibilidade com o **NVDA**, garantindo uma experiência inclusiva, fluida e eficiente para usuários com deficiência visual em ambientes administrativos.
+A interface é totalmente compatível com leitores de tela como o **NVDA**, garantindo uma experiência fluida e inclusiva para usuários com deficiência visual.
+
+Ideal para o uso diário em ambientes públicos e administrativos, o **SIRA** contribui para uma gestão de informações mais ágil, precisa e organizada.
 
 ## Instalação
 
-1. No NVDA, acesse o menu **Ferramentas** e selecione **Loja de Complementos**.
-2. Na aba **Complementos Disponíveis**, utilize o campo **Pesquisar**.
+1. No NVDA, abra o menu **Ferramentas** e selecione **Loja de complementos**.
+2. Na guia **Complementos disponíveis**, vá até o campo **Pesquisar**.
 3. Digite "SIRA" e pressione **Enter**.
-4. Selecione o complemento na lista e clique em **Instalar**.
-5. Reinicie o NVDA para aplicar as alterações.
+4. Selecione o complemento e clique em **Instalar**.
+5. Após a instalação, reinicie o NVDA para concluir o processo.
 
-## Comandos e Atalhos
+## Comandos e atalhos
 
-| Ação                                                  | Atalho                   |
-| :---------------------------------------------------- | :----------------------- |
-| Exibir lista de ramais e contatos cadastrados         | Alt+1 (Teclado Numérico) |
-| Registrar mensagens para o setor de transporte        | Alt+2 (Teclado Numérico) |
-| Registrar alta hospitalar                             | Alt+3 (Teclado Numérico) |
-| Registrar mensagens gerais para qualquer departamento | Alt+4 (Teclado Numérico) |
+| Ação | Atalho |
+| :--- | :--- |
+| Exibe uma janela com todos os contatos cadastrados no sistema de registro de ramais | Alt+1 (teclado numérico) |
+| Registra mensagens para o setor de transporte | Alt+2 (teclado numérico) |
+| Registra altas hospitalares | Alt+3 (teclado numérico) |
+| Permite registrar mensagens para todos os setores | Alt+4 (teclado numérico) |
 
-> **Nota:** Os atalhos podem ser personalizados em: _Menu NVDA > Preferências > Gestos de Entrada_.
+> Os atalhos podem ser personalizados no diálogo **Definir comandos** do NVDA.
 
 ## Desenvolvimento e IA
 
-Este projeto preza pela inovação e qualidade técnica. Informamos que:
+Este projeto valoriza a inovação e a qualidade do código. Por isso, informamos que:
 
-* **Refatoração:** Partes do código foram otimizadas com auxílio de IA.
-* **Codificação:** Estruturas lógicas e sugestões de implementação foram geradas por modelos de linguagem.
-* **Validação:** Todo o código resultante passou por revisão e testes manuais rigorosos pelo autor.
+* **Refatoração:** partes do código foram otimizadas com a ajuda de IA.
+* **Codificação:** algumas estruturas e lógicas foram sugeridas por modelos de linguagem.
+* **Validação:** todo o código gerado por IA foi revisado e testado manualmente pelo autor.
 
 ## Contribuições
 
 Contribuições são bem-vindas!
 
-Para reportar bugs, sugerir novas funcionalidades ou colaborar com o código, entre em contato por e-mail ou abra uma _issue_ no repositório oficial do projeto.
+Para sugerir melhorias, relatar problemas ou colaborar com o desenvolvimento, entre em contato com o autor por e-mail ou abra uma issue na página pública do projeto (se disponível).

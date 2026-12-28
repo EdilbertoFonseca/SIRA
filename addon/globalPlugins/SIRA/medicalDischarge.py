@@ -14,20 +14,30 @@ This project utilizes AI for code refactoring and logic suggestions.
 All AI-generated code was manually reviewed and tested by the author.
 -------------------------------------------------------------------------
 
-Created on: 19/03/2026Created on: 07/02/2025
+Created on: 07/02/2025
+Last modified: 27/12/2026
 """
+
+from __future__ import annotations
 
 import os
 import re
 import sys
 from datetime import datetime
+from typing import ClassVar
 
 import addonHandler
 import gui
 import wx
 from logHandler import log
 
-from .varsConfig import ADDON_NAME, ADDON_PATH, MASK_PHONE
+from .varsConfig import ADDON_NAME, ADDON_PATH, getFormatCellPhone
+
+# Get the configured phone format from the add-on configuration.
+maskPhone = getFormatCellPhone()
+
+# Initializes the translation before using _().
+addonHandler.initTranslation()
 
 # Add the lib/ folder to sys.path (only once)
 LIB_FOLDER = "lib"
@@ -37,63 +47,33 @@ if os.path.isdir(LIB_PATH) and LIB_PATH not in sys.path:
 	sys.path.insert(0, LIB_PATH)
 
 try:
-	from maskedTextCtrl import MaskedTextCtrl
+	from masked.textctrl import TextCtrl
 except ImportError as e:
-	log.error(f"[{ADDON_NAME}] Error when importing internal library 'MaskedTextCtrl': {e}")
-	raise ImportError(_("Mandatory Library Absent: MaskedTextCtrl"))
-
-# Initializes the translation
-addonHandler.initTranslation()
+	log.exception(f"[{ADDON_NAME}] Error importing the internal library 'MaskedTextCtrl'")
+	raise ImportError(_("Mandatory library absent: MaskedTextCtrl")) from e
 
 
 class MedicalDischarge(wx.Dialog):
-	"""
-	Diálogo para o envio e armazenamento de altas médicas.
+	"""Dialog for recording and saving medical discharge information."""
 
-	Esta classe representa uma janela de diálogo no wxPython para coletar informações do remetente,
-	incluindo nome, assunto, mensagem, data e hora da viagem, ponto de encontro e telefone.
-
-	Atributos:
-					_instance (AddonDialog): Instância única da classe (Singleton).
-					title (str): Título da janela de diálogo.
-					textSenderName (wx.TextCtrl): Campo de entrada para o nome do remetente.
-					textSubject (wx.TextCtrl): Campo de entrada para o assunto.
-					textMessage (wx.TextCtrl): Campo de entrada para o texto do recado.
-					textDate (wx.TextCtrl): Campo de entrada para a data da viagem.
-					textTime (wx.TextCtrl): Campo de entrada para o horário da viagem.
-					textPoint (wx.TextCtrl): Campo de entrada para o ponto de encontro.
-					textPhone (wx.TextCtrl): Campo de entrada para o telefone do remetente.
-					save_button (wx.Button): Botão para salvar a mensagem.
-					clean_button (wx.Button): Botão para limpar os campos.
-					cancel_button (wx.Button): Botão para cancelar e fechar o diálogo.
-
-	Métodos:
-					__new__(cls, *args, **kwargs): Implementa o padrão Singleton, garantindo uma única instância da classe.
-					__init__(self, parent, title): Inicializa a janela de diálogo e seus componentes gráficos.
-					InitUI(self): Configura os elementos da interface do usuário, como rótulos, caixas de entrada e botões.
-	"""
-
-	_instance = None
+	_instance: ClassVar[MedicalDischarge | None] = None
 
 	def __new__(cls, *args, **kwargs):
-		# Make this a singleton.
-		if MedicalDischarge._instance is None:
-			return super(MedicalDischarge, cls).__new__(cls, *args, **kwargs)
-		return MedicalDischarge._instance
+		if cls._instance is None:
+			return super().__new__(cls)
+		return cls._instance
 
 	def __init__(self, parent, title):
-		if MedicalDischarge._instance is not None:
+		if type(self)._instance is self or getattr(self, "_initialized", False):
 			return
-		MedicalDischarge._instance = self
 
 		# translators: Title of medical discharge dialog.
 		self.title = title
 
-		# Window size definition
 		WIDTH = 800
 		HEIGHT = 800
 
-		super(MedicalDischarge, self).__init__(
+		super().__init__(
 			parent,
 			title=title,
 			size=(WIDTH, HEIGHT),
@@ -127,13 +107,13 @@ class MedicalDischarge(wx.Dialog):
 		self.textPatient = wx.TextCtrl(panel, value="", size=(300, -1), style=wx.TE_PROCESS_ENTER)
 		self.textPatient.Bind(wx.EVT_TEXT_ENTER, self.onFocusPatient)
 		viewFieldsBox.Add(
-			self.textPatient,
-			flag=wx.EXPAND | wx.LEFT | wx.RIGHT,
+			self.labelPatient,
+			flag=wx.TOP | wx.LEFT,
 			border=5,
 		)
 		viewFieldsBox.Add(
-			self.labelPatient,
-			flag=wx.TOP | wx.LEFT,
+			self.textPatient,
+			flag=wx.EXPAND | wx.LEFT | wx.RIGHT,
 			border=5,
 		)
 
@@ -141,10 +121,9 @@ class MedicalDischarge(wx.Dialog):
 		self.labelAddress = wx.StaticText(panel, label=_("Address: "))
 		self.textAddress = wx.TextCtrl(
 			panel,
-			style=wx.TE_MULTILINE | wx.TE_PROCESS_ENTER,
+			style=wx.TE_MULTILINE,
 			size=(300, 150),
 		)
-		self.textAddress.Bind(wx.EVT_TEXT_ENTER, self.onFocusAddress)
 		viewFieldsBox.Add(
 			self.labelAddress,
 			flag=wx.TOP | wx.LEFT,
@@ -198,9 +177,10 @@ class MedicalDischarge(wx.Dialog):
 			panel,
 			label=_("Patient contact: "),
 		)
-		self.textPatientContact = MaskedTextCtrl(
+		self.textPatientContact = TextCtrl(
 			panel,
-			MASK_PHONE,
+			mask=maskPhone,
+			formatcodes="V",
 			size=(300, -1),
 			style=wx.TE_PROCESS_ENTER,
 		)
@@ -224,7 +204,7 @@ class MedicalDischarge(wx.Dialog):
 		)
 		self.textCompanion = wx.TextCtrl(
 			panel,
-			value="Não informado",
+			value="",
 			size=(300, -1),
 			style=wx.TE_PROCESS_ENTER,
 		)
@@ -245,9 +225,10 @@ class MedicalDischarge(wx.Dialog):
 			panel,
 			label=_("Escort contact: "),
 		)
-		self.textEscortContact = MaskedTextCtrl(
+		self.textEscortContact = TextCtrl(
 			panel,
-			MASK_PHONE,
+			mask=maskPhone,
+			formatcodes="V",
 			size=(300, -1),
 			style=wx.TE_PROCESS_ENTER,
 		)
@@ -292,9 +273,10 @@ class MedicalDischarge(wx.Dialog):
 			panel,
 			label=_("Contact Person Responsible for Discharge: "),
 		)
-		self.textContactPersonResponsibleForDischarge = MaskedTextCtrl(
+		self.textContactPersonResponsibleForDischarge = TextCtrl(
 			panel,
-			MASK_PHONE,
+			mask=maskPhone,
+			formatcodes="V",
 			size=(300, -1),
 			style=wx.TE_PROCESS_ENTER,
 		)
@@ -347,8 +329,17 @@ class MedicalDischarge(wx.Dialog):
 			flag=wx.ALIGN_CENTER | wx.TOP,
 			border=10,
 		)
-		# Aplicando o sizer principal no painel
-		panel.SetSizerAndFit(mainSizer)
+		# Apply the panel and dialog sizers separately so resizing works correctly.
+		panel.SetSizer(mainSizer)
+		dialogSizer = wx.BoxSizer(wx.VERTICAL)
+		dialogSizer.Add(panel, 1, wx.EXPAND)
+		self.SetSizer(dialogSizer)
+		self.SetSize((WIDTH, HEIGHT))
+		self.Centre()
+
+		# Register the instance only after successful dialog initialization.
+		type(self)._instance = self
+		self._initialized = True
 
 	def onFocusHospital(self, event):
 		self.textPatient.SetFocus()
@@ -385,18 +376,10 @@ class MedicalDischarge(wx.Dialog):
 
 	def onSave(self, event):
 		"""
-		Salva a mensagem digitada em um arquivo de texto na pasta "Documentos" do usuário.
+		Salva os dados da alta médica em um arquivo de texto na pasta Documentos.
 
-		Args:
-						event (wx.Event): Evento disparado ao acionar a função de salvar.
-
-		Comportamento:
-						- Obtém os valores dos campos de entrada.
-						- Formata a mensagem com informações adicionais, como data e horário da gravação.
-						- Gera um nome de arquivo baseado no assunto e no timestamp atual.
-						- Salva o conteúdo no arquivo dentro da pasta "Documentos".
-						- Exibe uma mensagem de sucesso ou erro conforme o resultado da operação.
-						- Após salvar, limpa os campos do formulário chamando `onClean`.
+		The form is closed after a successful save. Validation or file errors
+		leave the dialog open so the user can correct the information.
 		"""
 
 		# Obtendo os valores dos campos
@@ -427,46 +410,48 @@ class MedicalDischarge(wx.Dialog):
 		# Tenta salvar o arquivo
 		if self._saveMessageToFile(fileName, altaMedica):
 			self.showMessage(
-				_("High Medical Saves successfully!"),
-				_(
-					"Attention",
-				),
+				_("Medical discharge saved successfully!"),
+				_("Attention"),
 				wx.OK | wx.ICON_INFORMATION,
 			)
-			self.onClean(event)
 			self.onCancel(event)
 
 	def _areRequiredFieldsEmpty(self, variables):
-		emptyFields = [field for field, value in variables.items() if not value]
+		"""Validate the fields required to record a medical discharge."""
+		requiredFields = (
+			"hospital",
+			"paciente",
+			"endereço",
+			"quarto",
+			"leito",
+			"transporte",
+			"responsavelPelaAlta",
+		)
+		emptyFields = [field for field in requiredFields if not variables.get(field, "").strip()]
 		if emptyFields:
-			self.showMessage(_("Fill in all fields!"), _("Attention"), wx.OK | wx.ICON_WARNING)
+			self.showMessage(
+				_("Please fill in all required fields."),
+				_("Attention"),
+				wx.OK | wx.ICON_WARNING,
+			)
 			self.focusOnEmptyField(emptyFields[0])
 			return True
 		return False
 
 	def focusOnEmptyField(self, field):
-		if field == "hospital":
-			self.textHospital.SetFocus()
-		elif field == "paciente":
-			self.textPatient.SetFocus()
-		elif field == "observação":
-			self.textAddress.SetFocus()
-		elif field == "quarto":
-			self.textHospitalRoom.SetFocus()
-		elif field == "leito":
-			self.textBed.SetFocus()
-		elif field == "transporte":
-			self.textTransporte.SetFocus()
-		elif field == "contatoDoPaciente":
-			self.textPatientContact.SetFocus()
-		elif field == "acompanhante":
-			self.textCompanion.SetFocus()
-		elif field == "contatoDoAcompanhante":
-			self.textEscortContact.SetFocus()
-		elif field == "responsavelPelaAlta":
-			self.textResponsibleForDischarge.SetFocus()
-		elif field == "contatoDoResponsavelPelaAlta":
-			self.textContactPersonResponsibleForDischarge.SetFocus()
+		"""Move the focus to the first required field that needs attention."""
+		fieldControls = {
+			"hospital": self.textHospital,
+			"paciente": self.textPatient,
+			"endereço": self.textAddress,
+			"quarto": self.textHospitalRoom,
+			"leito": self.textBed,
+			"transporte": self.textTransporte,
+			"responsavelPelaAlta": self.textResponsibleForDischarge,
+		}
+		ctrl = fieldControls.get(field)
+		if ctrl is not None:
+			ctrl.SetFocus()
 
 	def _formatMessage(self, variables):
 		"""
@@ -489,7 +474,7 @@ Transporte: {variables["transporte"]}
 """
 
 		# Contato do paciente
-		if variables["contatoDoPaciente"] != "(__) _____-____":
+		if self._hasPhoneNumber(variables["contatoDoPaciente"]):
 			msg += f"Contato: {variables['contatoDoPaciente']}\n"
 
 		# Acompanhante
@@ -497,65 +482,51 @@ Transporte: {variables["transporte"]}
 			msg += f"Acompanhante: {variables['acompanhante']}\n"
 
 			# Contato do acompanhante
-			if variables["contatoDoAcompanhante"] != "(__) _____-____":
+			if self._hasPhoneNumber(variables["contatoDoAcompanhante"]):
 				msg += f"Contato do acompanhante: {variables['contatoDoAcompanhante']}\n"
 
-		msg += f"""
-Avisado por {variables["responsavelPelaAlta"]} às {timestamp}.
-Contato: {variables["contatoDoResponsavelPelaAlta"]}
-"""
+		msg += f"\nAvisado por {variables['responsavelPelaAlta']} às {timestamp}.\n"
+		if self._hasPhoneNumber(variables["contatoDoResponsavelPelaAlta"]):
+			msg += f"Contato: {variables['contatoDoResponsavelPelaAlta']}\n"
 
 		return msg
 
+	def _hasPhoneNumber(self, value):
+		"""Return whether a masked phone value contains at least one digit."""
+		return bool(re.search(r"\d", value or ""))
+
 	def _generateFileName(self, hospital):
-		"""
-		Gera o nome do arquivo baseado no assunto e no timestamp atual.
+		"""Generate a safe, timestamped file path in the Documents folder."""
+		documentsPath = wx.StandardPaths.Get().GetDocumentsDir()
+		if not documentsPath:
+			documentsPath = os.path.join(os.path.expanduser("~"), "Documents")
 
-		Args:
-						subject (str): Assunto da mensagem.
-
-		Returns:
-						str: Nome do arquivo a ser salvo.
-		"""
-
-		caminhoDocumentos = os.path.join(
-			os.environ["USERPROFILE"],
-			"Documents",
+		# Remove characters that are not allowed in Windows file names.
+		safeHospital = re.sub(r'[\\/:*?"<>|]', "_", hospital).strip().rstrip(".")
+		timestamp = datetime.now().strftime("%H-%M-%S %d-%m-%Y-%f")
+		fileName = (
+			f"Alta médica - Hospital {safeHospital} {timestamp}.txt"
+			if safeHospital
+			else f"Alta médica {timestamp}.txt"
 		)
-		codFile = datetime.now().strftime("%H-%M %d-%m-%Y")
-		return os.path.join(
-			caminhoDocumentos,
-			f"Alta médica - Hospital {hospital} {codFile}.txt" if hospital else "Alta médica.txt",
-		)
+		return os.path.join(documentsPath, fileName)
 
 	def _saveMessageToFile(self, fileName, altaMedica):
-		"""
-		Salva a mensagem no arquivo de texto.
-
-		Args:
-						file_name (str): Nome do arquivo onde a mensagem será salva.
-						recado (str): A mensagem a ser salva no arquivo.
-
-		Returns:
-						bool: Retorna True se o salvamento for bem-sucedido, False caso contrário.
-		"""
+		"""Append the formatted medical discharge to a UTF-8 text file."""
 		try:
-			with open(fileName, "a") as file:
-				file.write(altaMedica + "\n")
+			with open(fileName, "a", encoding="utf-8") as file:
+				file.write(altaMedica.rstrip() + "\n\n")
 			return True
-		except Exception as e:
+		except OSError as e:
+			log.exception(f"[{ADDON_NAME}] Error saving medical discharge to {fileName}")
 			self.showMessage(
-				_(
-					"Error when saving message: {}".format(
-						str(e),
-					),
-				),
+				_("Error when saving the medical discharge: {error}").format(error=str(e)),
 				_("Error"),
 				wx.OK | wx.ICON_ERROR,
 			)
 			return False
 
-	def onClean(self, event):
+	def onClean(self, event=None):
 		"""
 		Limpa os campos de entrada do formulário.
 
@@ -607,7 +578,7 @@ Contato: {variables["contatoDoResponsavelPelaAlta"]}
 
 		gui.messageBox(message, caption, style)
 
-	def onCancel(self, event):
+	def onCancel(self, event=None):
 		"""
 		Manipula o evento de cancelamento da janela.
 
@@ -620,31 +591,39 @@ Contato: {variables["contatoDoResponsavelPelaAlta"]}
 		self.Destroy()
 
 	def onPasteAndClean(self, event):
-		# Check if it is Ctrl+V
-		if event.GetKeyCode() == ord("V") and event.ControlDown():
-			# Get the currently focused field (the one that triggered the event)
+		"""Paste digits only into a masked phone control."""
+		if event.GetKeyCode() in (ord("V"), ord("v")) and event.ControlDown():
 			currentField = event.GetEventObject()
+			clipboard = wx.TheClipboard
 
-			# Open the Windows clipboard
-			if not wx.TheClipboard.IsOpened():
-				wx.TheClipboard.Open()
+			# Do not interfere with a clipboard session opened by another component.
+			if clipboard.IsOpened():
+				event.Skip()
+				return
+
+			if not clipboard.Open():
+				event.Skip()
+				return
+
+			try:
 				data = wx.TextDataObject()
-				success = wx.TheClipboard.GetData(data)
-				wx.TheClipboard.Close()
+				success = clipboard.GetData(data)
+				clipboardText = data.GetText() if success else ""
+			finally:
+				clipboard.Close()
 
-				if success:
-					clipboardText = data.GetText()
-					# Remove all non-digit characters from the clipboard text
-					cleanText = re.sub(r"\D", "", clipboardText)
-
-					# Inserts only clean numbers in the focused field
+			if success:
+				cleanText = re.sub(r"\D", "", clipboardText)
+				if cleanText:
 					currentField.SetValue(cleanText)
-					return  # Block the original "dirty" Ctrl+V
+				# Block the default paste even when the clipboard has no digits.
+				return
 
-		# If it's not Ctrl+V, let other keys (arrows, numbers, backspace) pass
 		event.Skip()
 
-	def _onInternalDestroy(self, evt):
-		# Clears the Singleton instance so that the next __new__ creates a new one
-		MedicalDischarge._instance = None
-		evt.Skip()
+	def _onInternalDestroy(self, event):
+		"""Release the Singleton reference when this dialog is destroyed."""
+		if type(self)._instance is self:
+			type(self)._instance = None
+			self._initialized = False
+		event.Skip()

@@ -17,9 +17,10 @@ All AI-generated code was manually reviewed and tested by the author.
 Created on: 22/08/2025
 """
 
-import wx
 import addonHandler
 import gui
+import wx
+
 from . import controller as core
 
 # Initialize translation support

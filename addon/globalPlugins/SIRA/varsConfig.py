@@ -27,7 +27,7 @@ import config
 # Constants
 MASK_DATE = "XX/XX/XXXX"
 MASK_TIME = "XX:XX"
-MASK_PHONE = "(XX) XXXXX-XXXX"
+
 
 # Global constants for regex
 EMAIL_REGEX = r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,63}$"
@@ -75,8 +75,7 @@ def _getSection() -> Dict[str, Any]:
 	"""
 	Return the configuration section corresponding to the add-on.
 	"""
-	addon = addonHandler.getCodeAddon()
-	return cast(Dict[str, Any], config.conf[addon.name])
+	return cast(Dict[str, Any], config.conf[ADDON_NAME])
 
 
 # GETTERS

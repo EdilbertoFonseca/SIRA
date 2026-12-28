@@ -22,13 +22,12 @@ import re
 import sys
 
 import addonHandler
-import config
 import gui
 import wx
 from logHandler import log
 
 from . import controller as core
-from .varsConfig import ADDON_NAME, ADDON_PATH, EMAIL_REGEX
+from .varsConfig import ADDON_NAME, ADDON_PATH, EMAIL_REGEX, getFormatCellPhone, getFormatLandline
 
 # Define the library folder and path.
 LIB_FOLDER = "lib"
@@ -86,15 +85,11 @@ class AddEditRecDialog(wx.Dialog):
 		HEIGHT = 400
 
 		super().__init__(parent, title=_("{} extensions.").format(title), size=(WIDTH, HEIGHT))
+		# Get the configured phone formats.
+		self.formatLandline = getFormatLandline() or "(##) ####-####"
+		self.formatCellPhone = getFormatCellPhone() or "(##) #####-####"
 
-		# Get the configuration for this add-on.
-		conf = config.conf.get(ADDON_NAME)
-
-		if conf is None:
-			conf = config.conf[ADDON_NAME]
-
-		self.formatLandline = conf.get("formatLandline") or "(##) ####-####"
-		self.formatCellPhone = conf.get("formatCellPhone") or "(##) #####-####"
+		# Store the addRecord flag and the selected row for editing.
 		self.addRecord = addRecord
 		self.selectedRow = row
 

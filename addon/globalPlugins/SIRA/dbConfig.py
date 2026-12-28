@@ -21,12 +21,12 @@ from pathlib import Path
 from typing import Union
 
 from .varsConfig import (
+	getAlternativeDatabasePath,
 	getDatabaseIndex,
 	getDatabasePath,
-	getAlternativeDatabasePath,
+	setAlternativeDatabasePath,
 	setDatabaseIndex,
 	setDatabasePath,
-	setAlternativeDatabasePath,
 )
 
 

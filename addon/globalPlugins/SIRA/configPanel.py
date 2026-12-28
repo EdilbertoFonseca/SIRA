@@ -29,18 +29,18 @@ from gui.settingsDialogs import SettingsPanel
 from .dbConfig import DatabaseConfig
 from .varsConfig import (
 	ADDON_SUMMARY,
+	getExportCSV,
 	getFormatCellPhone,
 	getFormatLandline,
+	getImportCSV,
 	getRemoveConfigOnUninstall,
 	getResetRecords,
-	getImportCSV,
-	getExportCSV,
+	setExportCSV,
 	setFormatCellPhone,
 	setFormatLandline,
+	setImportCSV,
 	setRemoveConfigOnUninstall,
 	setResetRecords,
-	setImportCSV,
-	setExportCSV,
 )
 
 # Initialize translation

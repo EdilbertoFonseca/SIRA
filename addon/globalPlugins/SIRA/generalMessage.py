@@ -11,7 +11,7 @@ https://www.gnu.org/licenses/gpl-2.0.html
 -------------------------------------------------------------------------
 AI DISCLOSURE / NOTA DE IA:
 This project utilizes AI for code refactoring and logic suggestions.
-All AI-generated code was manually reviewed and tested by the author.
+All AI-generated code must be reviewed and tested by the author.
 -------------------------------------------------------------------------
 
 Created on: 07/02/2025
@@ -27,398 +27,580 @@ import gui
 import wx
 from logHandler import log
 
-from .varsConfig import ADDON_NAME, ADDON_PATH, MASK_PHONE
+from .varsConfig import ADDON_NAME, ADDON_PATH, getFormatCellPhone
 
-# Add the lib/ folder to sys.path (only once)
+# Get the configured phone format from the add-on configuration.
+maskPhone = getFormatCellPhone()
+
+# Initialize translation support before using _().
+addonHandler.initTranslation()
+
+
+# Add the lib/ folder to sys.path (only once).
 LIB_FOLDER = "lib"
 LIB_PATH = os.path.join(ADDON_PATH, LIB_FOLDER)
 
 if os.path.isdir(LIB_PATH) and LIB_PATH not in sys.path:
 	sys.path.insert(0, LIB_PATH)
 
-try:
-	from maskedTextCtrl import MaskedTextCtrl
-except ImportError as e:
-	log.error(f"[{ADDON_NAME}] Error when importing internal library 'MaskedTextCtrl': {e}")
-	raise ImportError(_("Mandatory Library Absent: MaskedTextCtrl"))
 
-# Initialize translation support
-addonHandler.initTranslation()
+try:
+	from masked.textctrl import TextCtrl
+except ImportError as e:
+	log.error(
+		f"[{ADDON_NAME}] Error when importing internal library 'MaskedTextCtrl': {e}",
+	)
+	raise ImportError(
+		_("Mandatory Library Absent: MaskedTextCtrl"),
+	) from e
 
 
 class GeneralMessage(wx.Dialog):
 	"""
-	Diálogo para o envio e armazenamento de mensagens de recado.
+	Dialog for creating and saving general messages.
 
-	Esta classe representa uma janela de diálogo no wxPython para coletar informações do remetente,
-	incluindo nome, assunto, mensagem, data e hora da viagem, ponto de encontro e telefone.
+	The dialog collects the sender's name, subject, message and phone
+	number. Each saved message is stored in an individual text file.
 
-	Atributos:
-			_instance (AddonDialog): Instância única da classe (Singleton).
-			title (str): Título da janela de diálogo.
-			textSenderName (wx.TextCtrl): Campo de entrada para o nome do remetente.
-			textSubject (wx.TextCtrl): Campo de entrada para o assunto.
-			textMessage (wx.TextCtrl): Campo de entrada para o texto do recado.
-			textDate (wx.TextCtrl): Campo de entrada para a data da viagem.
-			textTime (wx.TextCtrl): Campo de entrada para o horário da viagem.
-			textPoint (wx.TextCtrl): Campo de entrada para o ponto de encontro.
-			textPhone (wx.TextCtrl): Campo de entrada para o telefone do remetente.
-			save_button (wx.Button): Botão para salvar a mensagem.
-			clean_button (wx.Button): Botão para limpar os campos.
-			cancel_button (wx.Button): Botão para cancelar e fechar o diálogo.
-
-	Métodos:
-			__new__(cls, *args, **kwargs): Implementa o padrão Singleton, garantindo uma única instância da classe.
-			__init__(self, parent, title): Inicializa a janela de diálogo e seus componentes gráficos.
-			InitUI(self): Configura os elementos da interface do usuário, como rótulos, caixas de entrada e botões.
+	Attributes:
+		_instance: Singleton instance of this class.
+		_initialized (bool): Indicates whether the dialog was initialized.
 	"""
 
 	_instance = None
 
 	def __new__(cls, *args, **kwargs):
-		# Make this a singleton.
-		if GeneralMessage._instance is None:
-			return super(GeneralMessage, cls).__new__(cls, *args, **kwargs)
-		return GeneralMessage._instance
+		"""Create or return the singleton instance."""
+		if cls._instance is None:
+			instance = super().__new__(cls)
+			instance._initialized = False
+			instance._initializing = False
+			cls._instance = instance
+
+		return cls._instance
 
 	def __init__(self, parent, title):
-		if GeneralMessage._instance is not None:
+		"""Initialize the dialog and its controls."""
+		if self._initialized or self._initializing:
 			return
-		GeneralMessage._instance = self
 
-		# Title of contact list dialog.
-		self.title = title
+		self._initializing = True
 
-		# Window size definition
-		WIDTH = 800
-		HEIGHT = 800
+		try:
+			self.title = title
 
-		super(GeneralMessage, self).__init__(
-			parent,
-			title=title,
-			size=(WIDTH, HEIGHT),
-			style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER,
-		)
-		self.Bind(wx.EVT_WINDOW_DESTROY, self._onInternalDestroy)
-		# Layout
+			super().__init__(
+				parent,
+				title=title,
+				size=(800, 800),
+				style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER,
+			)
+
+			self.Bind(
+				wx.EVT_WINDOW_DESTROY,
+				self._onInternalDestroy,
+			)
+
+			self._createInterface()
+
+			self._initialized = True
+
+		except Exception:
+			# Allow a new instance to be created after initialization fails.
+			if type(self)._instance is self:
+				type(self)._instance = None
+
+			raise
+
+		finally:
+			self._initializing = False
+
+	def _createInterface(self):
+		"""Create and arrange the dialog controls."""
 		panel = wx.Panel(self)
+
 		mainSizer = wx.BoxSizer(wx.VERTICAL)
 		viewFieldsBox = wx.BoxSizer(wx.VERTICAL)
 		viewButtonBox = wx.BoxSizer(wx.HORIZONTAL)
 
-		# Nome do remetente
-		self.labelName = wx.StaticText(panel, label=_("Sender: "))
-		self.textSenderName = wx.TextCtrl(panel, value="", size=(300, -1), style=wx.TE_PROCESS_ENTER)
-		self.textSenderName.Bind(wx.EVT_TEXT_ENTER, self.onFocusSenderName)
-		viewFieldsBox.Add(self.labelName, flag=wx.TOP | wx.LEFT, border=5)
+		# Sender name.
+		self.labelName = wx.StaticText(
+			panel,
+			label=_("Sender: "),
+		)
+
+		self.textSenderName = wx.TextCtrl(
+			panel,
+			value="",
+			size=(300, -1),
+			style=wx.TE_PROCESS_ENTER,
+		)
+
+		self.textSenderName.Bind(
+			wx.EVT_TEXT_ENTER,
+			self.onFocusSenderName,
+		)
+
+		viewFieldsBox.Add(
+			self.labelName,
+			flag=wx.TOP | wx.LEFT,
+			border=5,
+		)
+
 		viewFieldsBox.Add(
 			self.textSenderName,
 			flag=wx.EXPAND | wx.LEFT | wx.RIGHT,
 			border=5,
 		)
 
-		# Assunto
-		self.labelSubject = wx.StaticText(panel, label=_("Subject: "))
-		self.textSubject = wx.TextCtrl(panel, value="", size=(300, -1), style=wx.TE_PROCESS_ENTER)
-		self.textSubject.Bind(wx.EVT_TEXT_ENTER, self.onFocusSubject)
+		# Subject.
+		self.labelSubject = wx.StaticText(
+			panel,
+			label=_("Subject: "),
+		)
+
+		self.textSubject = wx.TextCtrl(
+			panel,
+			value="",
+			size=(300, -1),
+			style=wx.TE_PROCESS_ENTER,
+		)
+
+		self.textSubject.Bind(
+			wx.EVT_TEXT_ENTER,
+			self.onFocusSubject,
+		)
+
+		viewFieldsBox.Add(
+			self.labelSubject,
+			flag=wx.TOP | wx.LEFT,
+			border=5,
+		)
+
 		viewFieldsBox.Add(
 			self.textSubject,
 			flag=wx.EXPAND | wx.LEFT | wx.RIGHT,
 			border=5,
 		)
-		viewFieldsBox.Add(self.labelSubject, flag=wx.TOP | wx.LEFT, border=5)
 
-		# Texto do recado
-		self.labelMessage = wx.StaticText(panel, label=_("Message Text: "))
+		# Message text.
+		self.labelMessage = wx.StaticText(
+			panel,
+			label=_("Message Text: "),
+		)
+
 		self.textMessage = wx.TextCtrl(
 			panel,
 			style=wx.TE_MULTILINE | wx.TE_PROCESS_ENTER,
 			size=(300, 150),
 		)
-		self.textMessage.Bind(wx.EVT_TEXT_ENTER, self.onFocusMessage)
-		viewFieldsBox.Add(self.labelMessage, flag=wx.TOP | wx.LEFT, border=5)
+
+		self.textMessage.Bind(
+			wx.EVT_TEXT_ENTER,
+			self.onFocusMessage,
+		)
+
+		viewFieldsBox.Add(
+			self.labelMessage,
+			flag=wx.TOP | wx.LEFT,
+			border=5,
+		)
+
 		viewFieldsBox.Add(
 			self.textMessage,
 			flag=wx.EXPAND | wx.LEFT | wx.RIGHT,
 			border=5,
 		)
 
-		# Telefone do remetente
-		self.labelPhone = wx.StaticText(panel, label=_("Sender's phone: "))
-		self.textPhone = MaskedTextCtrl(panel, MASK_PHONE, size=(300, -1), style=wx.TE_PROCESS_ENTER)
-		self.textPhone.Bind(wx.EVT_TEXT_ENTER, self.onFocusPhone)
-		self.textPhone.Bind(wx.EVT_CHAR_HOOK, self.onPasteAndClean)
-		viewFieldsBox.Add(self.labelPhone, flag=wx.TOP | wx.LEFT, border=5)
+		# Sender's phone.
+		self.labelPhone = wx.StaticText(
+			panel,
+			label=_("Sender's phone: "),
+		)
+
+		self.textPhone = TextCtrl(
+			panel,
+			mask=maskPhone,
+			formatcodes="V",
+			size=(300, -1),
+			style=wx.TE_PROCESS_ENTER,
+		)
+
+		self.textPhone.Bind(
+			wx.EVT_TEXT_ENTER,
+			self.onFocusPhone,
+		)
+
+		self.textPhone.Bind(
+			wx.EVT_CHAR_HOOK,
+			self.onPasteAndClean,
+		)
+
+		viewFieldsBox.Add(
+			self.labelPhone,
+			flag=wx.TOP | wx.LEFT,
+			border=5,
+		)
+
 		viewFieldsBox.Add(
 			self.textPhone,
 			flag=wx.EXPAND | wx.LEFT | wx.RIGHT,
 			border=5,
 		)
 
-		# Botão para Salvar o recado
-		self.saveButton = wx.Button(panel, label=_("Save & message"))
-		self.saveButton.Bind(wx.EVT_BUTTON, self.onSave)
+		# Save button.
+		self.saveButton = wx.Button(
+			panel,
+			label=_("Save & message"),
+		)
+
+		self.saveButton.Bind(
+			wx.EVT_BUTTON,
+			self.onSave,
+		)
+
 		viewButtonBox.Add(
 			self.saveButton,
 			flag=wx.ALIGN_CENTER | wx.TOP | wx.BOTTOM,
 			border=10,
 		)
 
-		# Botão para limpar os campos
-		self.cleanButton = wx.Button(panel, label=_("C&lean"))
-		self.cleanButton.Bind(wx.EVT_BUTTON, self.onClean)
+		# Clean button.
+		self.cleanButton = wx.Button(
+			panel,
+			label=_("C&lean"),
+		)
+
+		self.cleanButton.Bind(
+			wx.EVT_BUTTON,
+			self.onClean,
+		)
+
 		viewButtonBox.Add(
 			self.cleanButton,
 			flag=wx.ALIGN_CENTER | wx.TOP | wx.BOTTOM,
 			border=10,
 		)
 
-		# Botão para cancelar o diálogo
-		self.cancelButton = wx.Button(panel, wx.ID_CANCEL, label=_("&Cancel"))
-		self.cancelButton.Bind(wx.EVT_BUTTON, self.onCancel)
+		# Cancel button.
+		self.cancelButton = wx.Button(
+			panel,
+			wx.ID_CANCEL,
+			label=_("&Cancel"),
+		)
+
+		self.cancelButton.Bind(
+			wx.EVT_BUTTON,
+			self.onCancel,
+		)
+
 		viewButtonBox.Add(
 			self.cancelButton,
 			flag=wx.ALIGN_CENTER | wx.TOP | wx.BOTTOM,
 			border=10,
 		)
 
-		mainSizer.Add(viewFieldsBox, flag=wx.EXPAND | wx.ALL, border=10)
+		mainSizer.Add(
+			viewFieldsBox,
+			flag=wx.EXPAND | wx.ALL,
+			border=10,
+		)
+
 		mainSizer.Add(
 			viewButtonBox,
 			flag=wx.ALIGN_CENTER | wx.TOP,
 			border=10,
 		)
-		# Aplicando o sizer principal no painel
+
 		panel.SetSizerAndFit(mainSizer)
 
 	def onFocusSenderName(self, event):
+		"""Move focus from the sender field to the subject field."""
 		self.textSubject.SetFocus()
 
 	def onFocusSubject(self, event):
+		"""Move focus from the subject field to the message field."""
 		self.textMessage.SetFocus()
 
 	def onFocusMessage(self, event):
+		"""Move focus from the message field to the phone field."""
 		self.textPhone.SetFocus()
 
 	def onFocusPhone(self, event):
+		"""Save the message when Enter is pressed in the phone field."""
 		self.onSave(event)
 
-	def onSave(self, event):
+	def onSave(self, event=None):
 		"""
-		Salva a mensagem digitada em um arquivo de texto na pasta "Documentos" do usuário.
+		Validate, format and save the message.
 
-		Args:
-				event (wx.Event): Evento disparado ao acionar a função de salvar.
-
-		Comportamento:
-				- Obtém os valores dos campos de entrada.
-				- Formata a mensagem com informações adicionais, como data e horário da gravação.
-				- Gera um nome de arquivo baseado no assunto e no timestamp atual.
-				- Salva o conteúdo no arquivo dentro da pasta "Documentos".
-				- Exibe uma mensagem de sucesso ou erro conforme o resultado da operação.
-				- Após salvar, limpa os campos do formulário chamando `onClean`.
+		Each message is stored in a separate file.
 		"""
-
-		# Obtendo os valores dos campos
 		name = self.textSenderName.GetValue()
 		subject = self.textSubject.GetValue()
 		message = self.textMessage.GetValue()
 		phone = self.textPhone.GetValue()
 
-		# Verifica se os campos obrigatórios estão vazios
 		if self._areRequiredFieldsEmpty(name, subject, message):
 			return
 
-		# Formata a mensagem
-		recado = self._formatMessage(name, message, phone)
+		recado = self._formatMessage(
+			name.strip(),
+			message.strip(),
+			phone,
+		)
 
-		# Gera o caminho e nome do arquivo
 		fileName = self._generateFileName(subject)
 
-		# Tenta salvar o arquivo
 		if self._saveMessageToFile(fileName, recado):
 			self.showMessage(
 				_("Saved message!"),
-				_(
-					"Success",
-				),
+				_("Success"),
 				wx.OK | wx.ICON_INFORMATION,
 			)
-			self.onClean(event)
-			self.onCancel(event)
+
+			self.onClean()
+			self.onCancel()
 
 	def _areRequiredFieldsEmpty(self, name, subject, message):
 		"""
-		Verifica se os campos obrigatórios (Nome, Assunto e Mensagem) estão vazios.
+		Check whether any required field is empty.
 
 		Args:
-				name (str): Nome do remetente.
-				subject (str): Assunto da mensagem.
-				message (str): Texto da mensagem.
+			name (str): Sender's name.
+			subject (str): Message subject.
+			message (str): Message content.
 
 		Returns:
-				bool: Retorna True se algum campo obrigatório estiver vazio, caso contrário, False.
+			bool: True if at least one required field is empty.
 		"""
-		if any(field == "" for field in [name, subject, message]):
+		name = name.strip()
+		subject = subject.strip()
+		message = message.strip()
+
+		if not name or not subject or not message:
 			gui.messageBox(
-				_("The Name, Subject and Message Fields cannot be null!"),
 				_(
-					"Attention",
+					"The Name, Subject and Message Fields cannot be null!",
 				),
+				_("Attention"),
 				wx.OK | wx.ICON_WARNING,
 			)
 
-			# Definir o foco no primeiro campo vazio
 			if not name:
 				self.textSenderName.SetFocus()
 			elif not subject:
 				self.textSubject.SetFocus()
-			elif not message:
+			else:
 				self.textMessage.SetFocus()
+
 			return True
+
 		return False
 
 	def _formatMessage(self, name, message, phone):
 		"""
-		Formata a mensagem com os dados coletados.
+		Format the message with sender and timestamp information.
 
 		Args:
-				name (str): Nome do remetente.
-				message (str): Texto da mensagem.
-				phone (str): Telefone do remetente.
+			name (str): Sender's name.
+			message (str): Message content.
+			phone (str): Sender's phone number.
 
 		Returns:
-				str: A mensagem formatada.
+			str: Formatted message.
 		"""
 		timestamp = datetime.now().strftime("%H:%M %d/%m/%Y")
-		if phone == "(__) _____-____":
-			return f"{message}.\n\nAvisado por {name} às {timestamp}\n"
-		else:
+
+		# Check whether the phone field contains any digits.
+		hasPhone = bool(re.search(r"\d", phone))
+
+		if hasPhone:
 			return f"{message}.\nContato: {phone}\n\nAvisado por {name} às {timestamp}\n"
+
+		return f"{message}.\n\nAvisado por {name} às {timestamp}\n"
 
 	def _generateFileName(self, subject):
 		"""
-		Gera o nome do arquivo baseado no assunto e no timestamp atual.
+		Generate a unique filename for an individual message.
+
+		Invalid Windows filename characters are replaced with
+		underscores.
 
 		Args:
-				subject (str): Assunto da mensagem.
+			subject (str): Message subject.
 
 		Returns:
-				str: Nome do arquivo a ser salvo.
+			str: Complete path of the message file.
 		"""
-		caminhoDocumentos = os.path.join(
-			os.environ["USERPROFILE"],
+		documentsPath = os.path.join(
+			os.path.expanduser("~"),
 			"Documents",
 		)
-		codFile = datetime.now().strftime("%H-%M %d-%m-%Y")
-		return os.path.join(caminhoDocumentos, f"{subject} {codFile}.txt" if subject else "recado.txt")
+
+		# Replace characters that are invalid in Windows filenames.
+		safeSubject = re.sub(
+			r'[\\/:*?"<>|]',
+			"_",
+			subject.strip(),
+		)
+
+		# Remove trailing spaces and dots, which are invalid in
+		# Windows filenames.
+		safeSubject = safeSubject.rstrip(" .")
+
+		if not safeSubject:
+			safeSubject = "recado"
+
+		timestamp = datetime.now().strftime(
+			"%H-%M-%S-%d-%m-%Y-%f",
+		)
+
+		fileName = f"{safeSubject} {timestamp}.txt"
+
+		return os.path.join(
+			documentsPath,
+			fileName,
+		)
 
 	def _saveMessageToFile(self, fileName, recado):
 		"""
-		Salva a mensagem no arquivo de texto.
+		Save a message to an individual UTF-8 text file.
+
+		The exclusive creation mode prevents an existing file from
+		being overwritten or appended to.
 
 		Args:
-				file_name (str): Nome do arquivo onde a mensagem será salva.
-				recado (str): A mensagem a ser salva no arquivo.
+			fileName (str): Complete destination path.
+			recado (str): Formatted message.
 
 		Returns:
-				bool: Retorna True se o salvamento for bem-sucedido, False caso contrário.
+			bool: True if the file was saved successfully.
 		"""
 		try:
-			with open(fileName, "a") as file:
+			os.makedirs(
+				os.path.dirname(fileName),
+				exist_ok=True,
+			)
+
+			with open(
+				fileName,
+				"x",
+				encoding="utf-8",
+				newline="\n",
+			) as file:
 				file.write(recado)
+
 			return True
-		except Exception as e:
+
+		except OSError as e:
+			log.exception(
+				f"[{ADDON_NAME}] Error when saving message.",
+			)
+
 			self.showMessage(
-				_(
-					"Error when saving message: {}".format(
-						str(e),
-					),
-				),
+				_("Error when saving message: {}").format(str(e)),
 				_("Error"),
 				wx.OK | wx.ICON_ERROR,
 			)
+
 			return False
 
-	def onClean(self, event):
-		"""
-		Limpa os campos de entrada do formulário.
-
-		Args:
-				event (wx.Event): Evento disparado ao acionar a limpeza dos campos.
-
-		Comportamento:
-				- Remove o conteúdo de todos os campos de texto listados.
-				- Move o foco para o campo do remetente após a limpeza.
-		"""
-		textControls = [
+	def onClean(self, event=None):
+		"""Clear all input fields and return focus to the sender field."""
+		textControls = (
 			self.textSenderName,
 			self.textSubject,
 			self.textMessage,
 			self.textPhone,
-		]
+		)
 
-		# Percorre os campos efetuando a limpeza
 		for ctrl in textControls:
 			ctrl.Clear()
 
-		# Foca no campo do remetente
 		self.textSenderName.SetFocus()
 
-	def showMessage(self, message, caption=None, style=wx.OK | wx.ICON_INFORMATION):
+	def showMessage(
+		self,
+		message,
+		caption=None,
+		style=None,
+	):
 		"""
-		Displays a message to the user in a dialog box.
+		Display a message dialog.
 
 		Args:
-			message (str): The message to be displayed.
-			caption (str, optional): The title of the dialog box. The default is ("").
-			style (int, optional): The style of the dialog box,
-			combining flags like wx.OK,
-			wx.CANCEL, wx.ICON_INFORMATION, etc. The default is wx.OK | wx.ICON_INFORMATION.
+			message (str): Message to display.
+			caption (str, optional): Dialog title.
+			style (int, optional): wxPython dialog style.
 		"""
 		if caption is None:
 			caption = _("Attention")
 
-		gui.messageBox(message, caption, style)
+		if style is None:
+			style = wx.OK | wx.ICON_INFORMATION
 
-	def onCancel(self, event):
-		"""
-		Manipula o evento de cancelamento da janela.
+		gui.messageBox(
+			message,
+			caption,
+			style,
+		)
 
-		Args:
-				event (wx.Event): Evento disparado quando o usuário cancela a ação.
-
-		Comportamento:
-				Fecha a janela atual ao ser chamado.
-		"""
-		self.Destroy()
+	def onCancel(self, event=None):
+		"""Close the dialog."""
+		if not self.IsBeingDeleted():
+			self.Destroy()
 
 	def onPasteAndClean(self, event):
-		# Check if it is Ctrl+V
-		if event.GetKeyCode() == ord("V") and event.ControlDown():
-			# Get the currently focused field (the one that triggered the event)
-			currentField = event.GetEventObject()
+		"""
+		Paste only numeric characters from the clipboard.
 
-			# Open the Windows clipboard
-			if not wx.TheClipboard.IsOpened():
-				wx.TheClipboard.Open()
+		The clipboard is closed only when it was opened by this method.
+		"""
+		if event.GetKeyCode() == ord("V") and event.ControlDown():
+			currentField = event.GetEventObject()
+			openedHere = False
+
+			try:
+				if wx.TheClipboard.IsOpened():
+					event.Skip()
+					return
+
+				if not wx.TheClipboard.Open():
+					event.Skip()
+					return
+
+				openedHere = True
+
 				data = wx.TextDataObject()
 				success = wx.TheClipboard.GetData(data)
-				wx.TheClipboard.Close()
 
 				if success:
 					clipboardText = data.GetText()
-					# Remove all non-digit characters from the clipboard text
-					cleanText = re.sub(r"\D", "", clipboardText)
 
-					# Inserts only clean numbers in the focused field
+					cleanText = re.sub(
+						r"\D",
+						"",
+						clipboardText,
+					)
+
 					currentField.SetValue(cleanText)
-					return  # Block the original "dirty" Ctrl+V
+					return
 
-		# If it's not Ctrl+V, let other keys (arrows, numbers, backspace) pass
+			except Exception:
+				log.exception(
+					f"[{ADDON_NAME}] Error when accessing clipboard.",
+				)
+
+			finally:
+				if openedHere:
+					wx.TheClipboard.Close()
+
 		event.Skip()
 
-	def _onInternalDestroy(self, evt):
-		# Limpa a instância do Singleton para que o próximo __new__ crie uma nova
-		GeneralMessage._instance = None
-		evt.Skip()
+	def _onInternalDestroy(self, event):
+		"""Release the singleton reference when this dialog is destroyed."""
+		if type(self)._instance is self:
+			type(self)._instance = None
+
+		event.Skip()
