@@ -25,20 +25,32 @@ addon_info = AddonInfo(
 	# Translators: Long description to be shown for this add-on on add-on information from add-on store
 	addon_description=_("""SIRA (an acronym in Portuguese for Sistema Interno de Ramais e Anotações) is an add-on designed to improve internal communication and the recording of essential information within the Health Department."""),
 	# version
-	addon_version="2027.1.0",
+	addon_version="2027.1.1",
 	# Brief changelog for this version
 	# Translators: what's new content for the add-on version to be shown in the add-on store
 	addon_changelog=_("""# Changelog
 
-## Features
+- Refactored the `MedicalDischarge`, `GeneralMessage`, and `MessageForTransport` dialogs to improve code organization, readability, and maintainability.
+- Improved Singleton instance management to ensure safer dialog initialization and destruction.
+- Standardized field validation and message formatting across dialogs.
+- Improved date and time field handling in the `MessageForTransport` dialog.
+- Improved configuration access by centralizing settings retrieval through dedicated getters and setters.
+- Reorganized configuration initialization to ensure the add-on configuration section is registered before accessing its values.
+- Improved phone number format handling through centralized configuration settings.
+- Updated type annotations to improve compatibility with Pyright and static type checking.
 
-* Navigation and Workflow: Added support for navigating through message and discharge form fields using the `Enter` key.
-    * Automation: Implemented automatic trigger of the save action when reaching the final form field.
+## Fixed
 
-## Build and Infrastructure Improvements
+- Fixed configuration initialization issues that could prevent the SIRA add-on from loading.
+- Fixed Singleton type annotation issues reported by Pyright.
+- Improved handling of required fields in message dialogs.
+- Fixed inconsistencies in dialog field validation and focus management.
 
-* Library Unification: Standardized dependency loading by moving all library files (Python, SQLite, masked control, and wxPython utilities) from the `lib64` folder to the standard `lib` directory.
-* Dependency Updates: Updated the masked control and utility tools to their latest versions."""),
+## Maintenance
+
+- Improved code consistency and adherence to Python coding standards.
+- Applied Ruff linting and formatting.
+- Successfully passed all configured pre-commit checks, including Python AST validation and Pyright type checking."""),
 	# Author(s)
 	addon_author="Edilberto Fonseca <edilberto.fonseca@outlook.com>",
 	# URL for the add-on documentation support
@@ -94,7 +106,7 @@ baseLanguage: str = "en"
 # If you need to add support for markup such as tables, fill out the below list.
 # Extensions string must be of the form "markdown.extensions.extensionName"
 # e.g. "markdown.extensions.tables" to add tables.
-markdownExtensions: list[str] = ["tables"]
+markdownExtensions: list[str] = ["markdown.extensions.tables"]
 
 # Custom braille translation tables
 # If your add-on includes custom braille tables (most will not), fill out this dictionary.
